@@ -20,6 +20,8 @@ from sqlalchemy.orm import (
     relationship,
 )
 
+from src.security.passwords import hash_password, verify_password
+from src.modules.users.validators import validate_password_strength
 from src.security.utils import generate_secure_token
 from src.database.base import Base
 
@@ -103,6 +105,29 @@ class UserModel(Base):
         return (
             f"<UserModel(id={self.id}, email={self.email}, is_active={self.is_active})>"
         )
+
+    @property
+    def password(self) -> None:
+        """
+        Password is write-only
+        """
+        raise AttributeError(
+            "Password is write-only. Use the setter to set the password."
+        )
+
+    @password.setter
+    def password(self, raw_password: str) -> None:
+        """
+        Hash password before saving.
+        """
+        validate_password_strength(raw_password)
+        self._hashed_password = hash_password(raw_password)
+
+    def verify_password(self, raw_password: str) -> bool:
+        """
+        Verify the provided password against the stored hashed password.
+        """
+        return verify_password(raw_password, self._hashed_password)
 
 
 class UserProfileModel(Base):

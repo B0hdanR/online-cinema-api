@@ -14,6 +14,8 @@ alembic = "^1.18.4"
 asyncpg = "^0.31.0"
 psycopg2-binary = "^2.9.12"
 psycopg2 = "^2.9.12"
+passlib = {extras = ["bcrypt"], version = "^1.7.4"}
+bcrypt = "4.0.1"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
