@@ -81,6 +81,18 @@ class UserModel(Base):
         "UserProfileModel", back_populates="user", cascade="all, delete-orphan"
     )
 
+    activation_token: Mapped[Optional["ActivationTokenModel"]] = relationship(
+        "ActivationTokenModel",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
+    password_reset_token: Mapped[Optional["PasswordResetTokenModel"]] = relationship(
+        "PasswordResetTokenModel",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
     def __repr__(self):
         return (
             f"<UserModel(id={self.id}, email={self.email}, is_active={self.is_active})>"
@@ -138,3 +150,45 @@ class TokenBaseModel(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False
     )
+
+
+class ActivationTokenModel(TokenBaseModel):
+    __tablename__ = "activation_tokens"
+
+    user: Mapped[UserModel] = relationship(
+        "UserModel",
+        back_populates="activation_token"
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id"),
+    )
+
+    def __repr__(self):
+        return (
+            f"<ActivationTokenModel("
+            f"id={self.id}, "
+            f"token={self.token}, "
+            f"expires_at={self.expires_at})>"
+        )
+
+
+class PasswordResetTokenModel(TokenBaseModel):
+    __tablename__ = "password_reset_tokens"
+
+    user: Mapped[UserModel] = relationship(
+        "UserModel",
+        back_populates="password_reset_token"
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id"),
+    )
+
+    def __repr__(self):
+        return (
+            f"<PasswordResetTokenModel("
+            f"id={self.id}, "
+            f"token={self.token}, "
+            f"expires_at={self.expires_at})>"
+        )
