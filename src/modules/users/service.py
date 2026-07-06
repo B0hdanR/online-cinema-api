@@ -1,0 +1,56 @@
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.modules.users.models import UserModel, ActivationTokenModel
+from src.modules.users.repository import UserRepository
+from src.modules.users.schemas import (
+    UserRegistrationRequestSchema,
+    UserRegistrationResponseSchema,
+)
+
+
+class UserService:
+    """Service for user business logic."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.repository = UserRepository(db)
+
+    async def register_user(
+            self,
+            user_data: UserRegistrationRequestSchema,
+    ) -> UserRegistrationResponseSchema:
+        """Register a new user."""
+
+        existing_user = await self.repository.get_user_by_email(user_data.email)
+
+        if existing_user:
+            raise ValueError(
+                f"A user with this email {user_data.email} already exists.",
+            )
+
+        user_group = await self.repository.get_default_group()
+
+        if not user_group:
+            raise ValueError("Default user group not found.")
+
+        try:
+            new_user = UserModel(
+                email=user_data.email,
+                group_id=user_group.id,
+            )
+            new_user.password = user_data.password
+
+            await self.repository.create_user(new_user)
+
+            activation_token = ActivationTokenModel(user_id=new_user.id)
+            self.db.add(activation_token)
+
+            await self.db.commit()
+            await self.db.refresh(new_user)
+
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise ValueError("An error occurred during user creation.")
+
+        return UserRegistrationResponseSchema.model_validate(new_user)
