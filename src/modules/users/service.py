@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,6 +8,8 @@ from src.modules.users.repository import UserRepository
 from src.modules.users.schemas import (
     UserRegistrationRequestSchema,
     UserRegistrationResponseSchema,
+    UserActivationRequestSchema,
+    MessageResponseSchema,
 )
 
 
@@ -54,3 +58,36 @@ class UserService:
             raise ValueError("An error occurred during user creation.")
 
         return UserRegistrationResponseSchema.model_validate(new_user)
+
+    async def activate_user(
+            self,
+            activation_data: UserActivationRequestSchema,
+    ) -> MessageResponseSchema:
+        """
+        Activate a user account using an activation token.
+        """
+
+        activation_token = await self.repository.get_activation_token(
+            activation_data.token
+        )
+
+        if not activation_token:
+            raise ValueError("Invalid or expired activation token.")
+
+        if activation_token.expires_at < datetime.now(timezone.utc):
+            await self.repository.delete_activation_token(activation_token)
+            await self.db.commit()
+
+            raise ValueError("Invalid or expired activation token.")
+
+        user = activation_token.user
+
+        if user.is_active:
+            raise ValueError("User account is already activated.")
+
+        user.is_active = True
+
+        await self.repository.delete_activation_token(activation_token)
+        await self.db.commit()
+
+        return MessageResponseSchema(message="User account activated successfully.")
