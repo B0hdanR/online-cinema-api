@@ -5,7 +5,7 @@ from src.modules.users.service import UserService
 from src.database.session import get_db
 from src.modules.users.schemas import (
     UserRegistrationResponseSchema,
-    UserRegistrationRequestSchema
+    UserRegistrationRequestSchema, MessageResponseSchema, UserActivationRequestSchema
 )
 
 router = APIRouter(
@@ -96,4 +96,29 @@ async def register_user(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=message,
+        )
+
+
+@router.post(
+    "/activate/",
+    response_model=MessageResponseSchema,
+    status_code=status.HTTP_200_OK,
+)
+async def activate_user(
+        activation_data: UserActivationRequestSchema,
+        db: AsyncSession = Depends(get_db),
+) -> MessageResponseSchema:
+    """
+    Activate a user account.
+    """
+
+    service = UserService(db)
+
+    try:
+        return await service.activate_user(activation_data)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
         )
