@@ -20,7 +20,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
-from security.utils import generate_secure_token
+from src.security.utils import generate_secure_token
 from src.database.base import Base
 
 
