@@ -9,7 +9,7 @@ from src.modules.users.models import (
 
 
 class UserRepository:
-    """Repository for users"""
+    """Repository for user database operations."""
 
     def __init__(self, db: AsyncSession):
         self.db = db

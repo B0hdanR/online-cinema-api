@@ -22,7 +22,7 @@ class UserService:
     ) -> UserRegistrationResponseSchema:
         """Register a new user."""
 
-        existing_user = await self.repository.get_user_by_email(user_data.email)
+        existing_user = await self.repository.get_user_by_email(str(user_data.email))
 
         if existing_user:
             raise ValueError(
@@ -36,7 +36,7 @@ class UserService:
 
         try:
             new_user = UserModel(
-                email=user_data.email,
+                email=str(user_data.email),
                 group_id=user_group.id,
             )
             new_user.password = user_data.password
