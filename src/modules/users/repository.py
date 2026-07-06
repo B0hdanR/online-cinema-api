@@ -1,10 +1,12 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from src.modules.users.models import (
     UserModel,
     UserGroupModel,
-    UserGroupEnum
+    UserGroupEnum,
+    ActivationTokenModel,
 )
 
 
@@ -34,3 +36,27 @@ class UserRepository:
         self.db.add(user)
         await self.db.flush()
         return user
+
+    async def get_activation_token(
+            self,
+            token: str,
+    ) -> ActivationTokenModel | None:
+        """Return activation token if exists."""
+
+        stmt = (
+            select(ActivationTokenModel)
+            .options(joinedload(ActivationTokenModel.user))
+            .where(
+                ActivationTokenModel.token == token,
+            )
+        )
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
+
+    async def delete_activation_token(
+        self,
+        activation_token: ActivationTokenModel,
+    ) -> None:
+        """Delete activation token."""
+
+        await self.db.delete(activation_token)
