@@ -93,6 +93,12 @@ class UserModel(Base):
         cascade="all, delete-orphan"
     )
 
+    refresh_tokens: Mapped[List["RefreshTokenModel"]] = relationship(
+        "RefreshTokenModel",
+        back_populates="user",
+        cascade="all, delete-orphan"
+    )
+
     def __repr__(self):
         return (
             f"<UserModel(id={self.id}, email={self.email}, is_active={self.is_active})>"
@@ -188,6 +194,30 @@ class PasswordResetTokenModel(TokenBaseModel):
     def __repr__(self):
         return (
             f"<PasswordResetTokenModel("
+            f"id={self.id}, "
+            f"token={self.token}, "
+            f"expires_at={self.expires_at})>"
+        )
+
+
+class RefreshTokenModel(TokenBaseModel):
+    __tablename__ = "refresh_tokens"
+
+    user: Mapped[UserModel] = relationship(
+        "UserModel",
+        back_populates="refresh_tokens"
+    )
+
+    token: Mapped[str] = mapped_column(
+        String(512),
+        unique=True,
+        nullable=False,
+        default=generate_secure_token
+    )
+
+    def __repr__(self):
+        return (
+            f"<RefreshTokenModel("
             f"id={self.id}, "
             f"token={self.token}, "
             f"expires_at={self.expires_at})>"
