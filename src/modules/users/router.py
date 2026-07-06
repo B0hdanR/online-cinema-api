@@ -15,9 +15,40 @@ router = APIRouter(
 
 
 @router.post(
-    "/register",
+    "/register/",
     response_model=UserRegistrationResponseSchema,
+    summary="User Registration",
+    description=(
+            "Register a new user with an email and password. "
+            "The password is validated and stored in a hashed form. "
+            "Every new user receives the USER role and an activation token."
+    ),
     status_code=status.HTTP_201_CREATED,
+    responses={
+        201: {
+            "description": "User successfully registered.",
+        },
+        409: {
+            "description": "Conflict - User with this email already exists.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "A user with this email already exists."
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal Server Error - An error occurred during user creation.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred during user creation."
+                    }
+                }
+            },
+        },
+    }
 )
 async def register_user(
         user_data: UserRegistrationRequestSchema,
@@ -25,6 +56,21 @@ async def register_user(
 ) -> UserRegistrationResponseSchema:
     """
     Register a new user.
+    Creates a new inactive user account with the default USER role.
+    The password is validated and securely hashed before being stored.
+    An activation token is generated for account activation.
+
+    Args:
+        user_data (UserRegistrationRequestSchema): The registration details including email and password.
+        db (AsyncSession): The asynchronous database session.
+
+    Returns:
+        UserRegistrationResponseSchema: The newly created user's details.
+
+    Raises:
+        HTTPException:
+            - 409 Conflict if a user with the same email exists.
+            - 500 Internal Server Error if an error occurs during user creation.
     """
 
     service = UserService(db)
