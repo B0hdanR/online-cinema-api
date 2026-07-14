@@ -162,13 +162,60 @@ async def activate_user(
     "/login/",
     response_model=UserLoginResponseSchema,
     status_code=status.HTTP_200_OK,
+    summary="User Login",
+    description="Authenticate a user and return access and refresh tokens.",
+    responses={
+        401: {
+            "description": "Unauthorized - Invalid email or password.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Invalid email or password."}
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - User account is not activated.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "User account is not activated."}
+                }
+            },
+        },
+        500: {
+            "description": "Internal Server Error - An error occurred while processing the request.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred while processing the request."
+                    }
+                }
+            },
+        },
+    },
 )
 async def login_user(
     user_data: UserLoginRequestSchema,
     db: AsyncSession = Depends(get_db),
 ) -> UserLoginResponseSchema:
     """
-    Authenticate a user and return JWT tokens.
+    Endpoint for user login.
+
+    Authenticate a user using their email and password.
+    If the credentials are valid and the account is activated, returns
+    a pair of JWT tokens: an access token and a refresh token.
+
+    Args:
+        user_data (UserLoginRequestSchema): The user's login credentials.
+        db (AsyncSession): The asynchronous database session.
+
+    Returns:
+        UserLoginResponseSchema: The generated access and refresh tokens.
+
+    Raises:
+        HTTPException:
+            - 401 Unauthorized if the email or password is invalid.
+            - 403 Forbidden if the user account is not activated.
+            - 500 Internal Server Error if an unexpected error occurs.
     """
 
     service = UserService(db)
