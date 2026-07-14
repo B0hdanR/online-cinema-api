@@ -7,6 +7,7 @@ from src.modules.users.models import (
     UserGroupModel,
     UserGroupEnum,
     ActivationTokenModel,
+    RefreshTokenModel,
 )
 
 
@@ -31,11 +32,19 @@ class UserRepository:
         return result.scalars().first()
 
     async def create_user(self, user: UserModel) -> UserModel:
-        """Save user."""
+        """Save a new user."""
 
         self.db.add(user)
         await self.db.flush()
         return user
+
+    async def create_activation_token(
+        self,
+        activation_token: ActivationTokenModel,
+    ) -> None:
+        """Save a new activation token."""
+
+        self.db.add(activation_token)
 
     async def get_activation_token(
             self,
@@ -60,3 +69,40 @@ class UserRepository:
         """Delete activation token."""
 
         await self.db.delete(activation_token)
+
+    async def create_refresh_token(
+        self,
+        refresh_token: RefreshTokenModel,
+    ) -> None:
+        """Save a new refresh token."""
+
+        self.db.add(refresh_token)
+
+    async def get_refresh_token(
+            self,
+            token: str,
+    ) -> RefreshTokenModel | None:
+        """Return refresh token if exists."""
+
+        stmt = (
+            select(RefreshTokenModel)
+            .options(joinedload(RefreshTokenModel.user))
+            .where(
+                RefreshTokenModel.token == token,
+            )
+        )
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
+
+    async def delete_refresh_token(
+        self,
+        refresh_token: RefreshTokenModel,
+    ) -> None:
+        """Delete refresh token."""
+
+        await self.db.delete(refresh_token)
+
+    async def save(self) -> None:
+        """Commit current transaction."""
+
+        await self.db.commit()
