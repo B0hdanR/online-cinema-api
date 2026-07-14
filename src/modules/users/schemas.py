@@ -3,7 +3,7 @@ from pydantic import BaseModel, EmailStr, field_validator
 from src.modules.users.validators import validate_password_strength
 
 
-class UserRegistrationRequestSchema(BaseModel):
+class BaseEmailPasswordSchema(BaseModel):
     email: EmailStr
     password: str
 
@@ -18,6 +18,10 @@ class UserRegistrationRequestSchema(BaseModel):
         return validate_password_strength(value)
 
 
+class UserRegistrationRequestSchema(BaseEmailPasswordSchema):
+    pass
+
+
 class UserRegistrationResponseSchema(BaseModel):
     id: int
     email: EmailStr
@@ -25,3 +29,11 @@ class UserRegistrationResponseSchema(BaseModel):
     model_config = {
         "from_attributes": True
     }
+
+
+class UserActivationRequestSchema(BaseModel):
+    token: str
+
+
+class MessageResponseSchema(BaseModel):
+    message: str
