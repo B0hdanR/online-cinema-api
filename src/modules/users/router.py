@@ -10,6 +10,8 @@ from src.modules.users.schemas import (
     UserActivationRequestSchema,
     UserLoginResponseSchema,
     UserLoginRequestSchema,
+    TokenRefreshRequestSchema,
+    TokenRefreshResponseSchema,
 )
 
 router = APIRouter(
@@ -227,6 +229,50 @@ async def login_user(
         message = str(exc)
 
         if message == "Invalid email or password.":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=message,
+            )
+
+        if message == "User account is not activated.":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=message,
+            )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=message,
+        )
+
+
+@router.post(
+    "/refresh/",
+    response_model=TokenRefreshResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Refresh access token",
+    description="Generate a new access token using a valid refresh token.",
+)
+async def refresh_access_token(
+    refresh_data: TokenRefreshRequestSchema,
+    db: AsyncSession = Depends(get_db),
+) -> TokenRefreshResponseSchema:
+    """
+    Endpoint for refreshing an access token.
+    """
+
+    service = UserService(db)
+
+    try:
+        return await service.refresh_access_token(refresh_data)
+
+    except ValueError as exc:
+        message = str(exc)
+
+        if message in (
+            "Invalid refresh token.",
+            "Refresh token has expired.",
+        ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail=message,
