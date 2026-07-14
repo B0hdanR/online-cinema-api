@@ -17,6 +17,8 @@ from src.modules.users.schemas import (
     MessageResponseSchema,
     UserLoginRequestSchema,
     UserLoginResponseSchema,
+    TokenRefreshRequestSchema,
+    TokenRefreshResponseSchema,
 )
 
 
@@ -150,4 +152,45 @@ class UserService:
         return UserLoginResponseSchema(
             access_token=access_jwt,
             refresh_token=refresh_jwt,
+        )
+
+    async def refresh_access_token(
+        self,
+        refresh_data: TokenRefreshRequestSchema,
+    ) -> TokenRefreshResponseSchema:
+        """
+        Generate a new access token using a valid refresh token.
+        """
+
+        payload = jwt_manager.decode_refresh_token(
+            refresh_data.refresh_token,
+        )
+
+        user_id = int(payload["sub"])
+
+        refresh_token = await self.repository.get_refresh_token(
+            refresh_data.refresh_token,
+        )
+
+        if not refresh_token:
+            raise ValueError("Invalid refresh token.")
+
+        if refresh_token.user_id != user_id:
+            raise ValueError("Invalid refresh token.")
+
+        if refresh_token.expires_at < datetime.now(timezone.utc):
+            await self.repository.delete_refresh_token(refresh_token)
+            await self.repository.save()
+
+            raise ValueError("Refresh token has expired.")
+
+        if not refresh_token.user.is_active:
+            raise ValueError("User account is not activated.")
+
+        access_token = jwt_manager.create_access_token(
+            subject=str(user_id),
+        )
+
+        return TokenRefreshResponseSchema(
+            access_token=access_token,
         )
