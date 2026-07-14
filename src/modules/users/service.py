@@ -1,8 +1,11 @@
 from datetime import datetime, timezone
 
+from rest_framework_simplejwt.tokens import RefreshToken
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from modules.users.models import RefreshTokenModel
+from security.jwt import jwt_manager
 from src.modules.users.models import (
     UserModel,
     ActivationTokenModel
@@ -13,6 +16,8 @@ from src.modules.users.schemas import (
     UserRegistrationResponseSchema,
     UserActivationRequestSchema,
     MessageResponseSchema,
+    UserLoginRequestSchema,
+    UserLoginResponseSchema,
 )
 
 
@@ -97,4 +102,53 @@ class UserService:
 
         return MessageResponseSchema(
             message="User account activated successfully."
+        )
+
+    async def login_user(
+            self,
+            user_data: UserLoginRequestSchema
+    ) -> UserLoginResponseSchema:
+        """
+        Authenticate a user and return JWT tokens.
+        """
+
+        user = await self.repository.get_user_by_email(
+            str(user_data.email)
+        )
+
+        if not user or not user.verify_password(user_data.password):
+            raise ValueError("Invalid email or password.")
+
+        if not user.is_active:
+            raise ValueError("User account is not activated.")
+
+        access_jwt = jwt_manager.create_access_token(
+            subject=str(user.id),
+        )
+
+        refresh_jwt = jwt_manager.create_refresh_token(
+            subject=str(user.id),
+        )
+
+        refresh_token = RefreshTokenModel(
+            user_id=user.id,
+            token=refresh_jwt,
+        )
+
+        try:
+            await self.repository.create_refresh_token(
+                refresh_token,
+            )
+
+            await self.repository.save()
+
+        except SQLAlchemyError:
+            await self.db.rollback()
+            raise ValueError(
+                "An error occurred during login."
+            )
+
+        return UserLoginResponseSchema(
+            access_token=access_jwt,
+            refresh_token=refresh_jwt,
         )
