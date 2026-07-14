@@ -1,14 +1,13 @@
 from datetime import datetime, timezone
 
-from rest_framework_simplejwt.tokens import RefreshToken
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from modules.users.models import RefreshTokenModel
-from security.jwt import jwt_manager
+from src.security.jwt import jwt_manager
 from src.modules.users.models import (
     UserModel,
-    ActivationTokenModel
+    ActivationTokenModel,
+    RefreshTokenModel,
 )
 from src.modules.users.repository import UserRepository
 from src.modules.users.schemas import (

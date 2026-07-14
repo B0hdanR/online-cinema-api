@@ -5,7 +5,11 @@ from src.modules.users.service import UserService
 from src.database.session import get_db
 from src.modules.users.schemas import (
     UserRegistrationResponseSchema,
-    UserRegistrationRequestSchema, MessageResponseSchema, UserActivationRequestSchema
+    UserRegistrationRequestSchema,
+    MessageResponseSchema,
+    UserActivationRequestSchema,
+    UserLoginResponseSchema,
+    UserLoginRequestSchema,
 )
 
 router = APIRouter(
@@ -151,4 +155,43 @@ async def activate_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
+        )
+
+
+@router.post(
+    "/login/",
+    response_model=UserLoginResponseSchema,
+    status_code=status.HTTP_200_OK,
+)
+async def login_user(
+    user_data: UserLoginRequestSchema,
+    db: AsyncSession = Depends(get_db),
+) -> UserLoginResponseSchema:
+    """
+    Authenticate a user and return JWT tokens.
+    """
+
+    service = UserService(db)
+
+    try:
+        return await service.login_user(user_data)
+
+    except ValueError as exc:
+        message = str(exc)
+
+        if message == "Invalid email or password.":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=message,
+            )
+
+        if message == "User account is not activated.":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=message,
+            )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=message,
         )
