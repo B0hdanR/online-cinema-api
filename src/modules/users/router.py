@@ -102,7 +102,29 @@ async def register_user(
 @router.post(
     "/activate/",
     response_model=MessageResponseSchema,
+    summary="Activate user account",
+    description="Activate a user account using a valid activation token.",
     status_code=status.HTTP_200_OK,
+    responses={
+        400: {
+            "description": "Bad Request - The activation token is invalid or expired, "
+            "or the user account is already active.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "invalid_token": {
+                            "summary": "Invalid Token",
+                            "value": {"detail": "Invalid or expired activation token."},
+                        },
+                        "already_active": {
+                            "summary": "Account Already Active",
+                            "value": {"detail": "User account is already active."},
+                        },
+                    }
+                }
+            },
+        },
+    },
 )
 async def activate_user(
         activation_data: UserActivationRequestSchema,
@@ -110,6 +132,14 @@ async def activate_user(
 ) -> MessageResponseSchema:
     """
     Activate a user account.
+    The endpoint validates the activation token, activates the user account,
+    removes the activation token and returns a success message.
+
+    Raises:
+        HTTPException:
+            400 Bad Request:
+                - Invalid or expired activation token.
+                - User account is already activated.
     """
 
     service = UserService(db)
