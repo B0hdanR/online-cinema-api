@@ -120,11 +120,15 @@ async def register_user(
                     "examples": {
                         "invalid_token": {
                             "summary": "Invalid Token",
-                            "value": {"detail": "Invalid or expired activation token."},
+                            "value": {
+                                "detail": "Invalid or expired activation token."
+                            },
                         },
                         "already_active": {
                             "summary": "Account Already Active",
-                            "value": {"detail": "User account is already active."},
+                            "value": {
+                                "detail": "User account is already active."
+                            },
                         },
                     }
                 }
@@ -171,7 +175,9 @@ async def activate_user(
             "description": "Unauthorized - Invalid email or password.",
             "content": {
                 "application/json": {
-                    "example": {"detail": "Invalid email or password."}
+                    "example": {
+                        "detail": "Invalid email or password."
+                    }
                 }
             },
         },
@@ -179,7 +185,9 @@ async def activate_user(
             "description": "Forbidden - User account is not activated.",
             "content": {
                 "application/json": {
-                    "example": {"detail": "User account is not activated."}
+                    "example": {
+                        "detail": "User account is not activated."
+                    }
                 }
             },
         },
@@ -252,6 +260,67 @@ async def login_user(
     status_code=status.HTTP_200_OK,
     summary="Refresh access token",
     description="Generate a new access token using a valid refresh token.",
+    responses={
+        401: {
+            "description": "Unauthorized - Refresh token is invalid, expired or not found.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "expired_jwt": {
+                            "summary": "Expired JWT",
+                            "value": {
+                                "detail": "Token has expired."
+                            },
+                        },
+                        "invalid_jwt": {
+                            "summary": "Invalid JWT",
+                            "value": {
+                                "detail": "Invalid token."
+                            },
+                        },
+                        "not_found": {
+                            "summary": "Refresh token not found.",
+                            "value": {
+                                "detail": "Refresh token not found."
+                            },
+                        },
+                        "invalid_refresh": {
+                            "summary": "Invalid refresh token.",
+                            "value": {
+                                "detail": "Invalid refresh token."
+                            },
+                        },
+                        "expired_refresh": {
+                            "summary": "Expired refresh token.",
+                            "value": {
+                                "detail": "Refresh token has expired."
+                            },
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "User account is not activated.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "User account is not activated."
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal server error.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Unexpected server error."
+                    }
+                }
+            }
+        }
+    },
 )
 async def refresh_access_token(
     refresh_data: TokenRefreshRequestSchema,
@@ -259,6 +328,23 @@ async def refresh_access_token(
 ) -> TokenRefreshResponseSchema:
     """
     Endpoint for refreshing an access token.
+
+    The endpoint validates the provided refresh token, verifies that it
+    exists in the database, checks that it has not expired, and ensures
+    the associated user account is active.
+
+    Args:
+        refresh_data (TokenRefreshRequestSchema): Refresh token request.
+        db (AsyncSession): Database session.
+
+    Returns:
+        TokenRefreshResponseSchema: Newly generated access token.
+
+    Raises:
+        HTTPException:
+            - 401 Unauthorized if the refresh token is invalid, expired or not found.
+            - 403 Forbidden if the user account is not activated.
+            - 500 Internal Server Error for unexpected errors.
     """
 
     service = UserService(db)
@@ -270,6 +356,9 @@ async def refresh_access_token(
         message = str(exc)
 
         if message in (
+            "Invalid token.",
+            "Token has expired.",
+            "Refresh token not found.",
             "Invalid refresh token.",
             "Refresh token has expired.",
         ):

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.security.exceptions import TokenExpiredError, InvalidTokenError
 from src.security.jwt import jwt_manager
 from src.modules.users.models import (
     UserModel,
@@ -161,10 +162,12 @@ class UserService:
         """
         Generate a new access token using a valid refresh token.
         """
-
-        payload = jwt_manager.decode_refresh_token(
-            refresh_data.refresh_token,
-        )
+        try:
+            payload = jwt_manager.decode_refresh_token(
+                refresh_data.refresh_token,
+            )
+        except (TokenExpiredError, InvalidTokenError) as exc:
+            raise ValueError(str(exc))
 
         user_id = int(payload["sub"])
 
@@ -173,7 +176,7 @@ class UserService:
         )
 
         if not refresh_token:
-            raise ValueError("Invalid refresh token.")
+            raise ValueError("Refresh token not found.")
 
         if refresh_token.user_id != user_id:
             raise ValueError("Invalid refresh token.")
