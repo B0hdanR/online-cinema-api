@@ -5,7 +5,13 @@ from src.modules.users.service import UserService
 from src.database.session import get_db
 from src.modules.users.schemas import (
     UserRegistrationResponseSchema,
-    UserRegistrationRequestSchema, MessageResponseSchema, UserActivationRequestSchema
+    UserRegistrationRequestSchema,
+    MessageResponseSchema,
+    UserActivationRequestSchema,
+    UserLoginResponseSchema,
+    UserLoginRequestSchema,
+    TokenRefreshRequestSchema,
+    TokenRefreshResponseSchema,
 )
 
 router = APIRouter(
@@ -114,11 +120,15 @@ async def register_user(
                     "examples": {
                         "invalid_token": {
                             "summary": "Invalid Token",
-                            "value": {"detail": "Invalid or expired activation token."},
+                            "value": {
+                                "detail": "Invalid or expired activation token."
+                            },
                         },
                         "already_active": {
                             "summary": "Account Already Active",
-                            "value": {"detail": "User account is already active."},
+                            "value": {
+                                "detail": "User account is already active."
+                            },
                         },
                     }
                 }
@@ -151,4 +161,219 @@ async def activate_user(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
+        )
+
+
+@router.post(
+    "/login/",
+    response_model=UserLoginResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="User Login",
+    description="Authenticate a user and return access and refresh tokens.",
+    responses={
+        401: {
+            "description": "Unauthorized - Invalid email or password.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Invalid email or password."
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "Forbidden - User account is not activated.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "User account is not activated."
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal Server Error - An error occurred while processing the request.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred while processing the request."
+                    }
+                }
+            },
+        },
+    },
+)
+async def login_user(
+    user_data: UserLoginRequestSchema,
+    db: AsyncSession = Depends(get_db),
+) -> UserLoginResponseSchema:
+    """
+    Endpoint for user login.
+
+    Authenticate a user using their email and password.
+    If the credentials are valid and the account is activated, returns
+    a pair of JWT tokens: an access token and a refresh token.
+
+    Args:
+        user_data (UserLoginRequestSchema): The user's login credentials.
+        db (AsyncSession): The asynchronous database session.
+
+    Returns:
+        UserLoginResponseSchema: The generated access and refresh tokens.
+
+    Raises:
+        HTTPException:
+            - 401 Unauthorized if the email or password is invalid.
+            - 403 Forbidden if the user account is not activated.
+            - 500 Internal Server Error if an unexpected error occurs.
+    """
+
+    service = UserService(db)
+
+    try:
+        return await service.login_user(user_data)
+
+    except ValueError as exc:
+        message = str(exc)
+
+        if message == "Invalid email or password.":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=message,
+            )
+
+        if message == "User account is not activated.":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=message,
+            )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=message,
+        )
+
+
+@router.post(
+    "/refresh/",
+    response_model=TokenRefreshResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Refresh access token",
+    description="Generate a new access token using a valid refresh token.",
+    responses={
+        401: {
+            "description": "Unauthorized - Refresh token is invalid, expired or not found.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "expired_jwt": {
+                            "summary": "Expired JWT",
+                            "value": {
+                                "detail": "Token has expired."
+                            },
+                        },
+                        "invalid_jwt": {
+                            "summary": "Invalid JWT",
+                            "value": {
+                                "detail": "Invalid token."
+                            },
+                        },
+                        "not_found": {
+                            "summary": "Refresh token not found.",
+                            "value": {
+                                "detail": "Refresh token not found."
+                            },
+                        },
+                        "invalid_refresh": {
+                            "summary": "Invalid refresh token.",
+                            "value": {
+                                "detail": "Invalid refresh token."
+                            },
+                        },
+                        "expired_refresh": {
+                            "summary": "Expired refresh token.",
+                            "value": {
+                                "detail": "Refresh token has expired."
+                            },
+                        },
+                    }
+                }
+            },
+        },
+        403: {
+            "description": "User account is not activated.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "User account is not activated."
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal server error.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Unexpected server error."
+                    }
+                }
+            }
+        }
+    },
+)
+async def refresh_access_token(
+    refresh_data: TokenRefreshRequestSchema,
+    db: AsyncSession = Depends(get_db),
+) -> TokenRefreshResponseSchema:
+    """
+    Endpoint for refreshing an access token.
+
+    The endpoint validates the provided refresh token, verifies that it
+    exists in the database, checks that it has not expired, and ensures
+    the associated user account is active.
+
+    Args:
+        refresh_data (TokenRefreshRequestSchema): Refresh token request.
+        db (AsyncSession): Database session.
+
+    Returns:
+        TokenRefreshResponseSchema: Newly generated access token.
+
+    Raises:
+        HTTPException:
+            - 401 Unauthorized if the refresh token is invalid, expired or not found.
+            - 403 Forbidden if the user account is not activated.
+            - 500 Internal Server Error for unexpected errors.
+    """
+
+    service = UserService(db)
+
+    try:
+        return await service.refresh_access_token(refresh_data)
+
+    except ValueError as exc:
+        message = str(exc)
+
+        if message in (
+            "Invalid token.",
+            "Token has expired.",
+            "Refresh token not found.",
+            "Invalid refresh token.",
+            "Refresh token has expired.",
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=message,
+            )
+
+        if message == "User account is not activated.":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=message,
+            )
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=message,
         )
