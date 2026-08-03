@@ -16,6 +16,8 @@ psycopg2-binary = "^2.9.12"
 psycopg2 = "^2.9.12"
 passlib = {extras = ["bcrypt"], version = "^1.7.4"}
 bcrypt = "4.0.1"
+python-jose = {extras = ["cryptography"], version = "^3.5.0"}
+email-validator = "^2.3.0"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
