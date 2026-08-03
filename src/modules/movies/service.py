@@ -1,3 +1,6 @@
+from typing import Any
+from urllib.parse import urlencode
+
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +15,8 @@ from src.security.exceptions import (
     MovieUpdateError,
     MovieDeleteError,
 )
+
+from src.modules.movies.schemas import MovieOrdering
 from src.modules.movies.models import MovieModel
 from src.modules.movies.repository import MovieRepository
 from src.modules.movies.schemas import (
@@ -110,6 +115,10 @@ class MovieService:
         self,
         page: int,
         per_page: int,
+        year: int | None = None,
+        min_imdb: float | None = None,
+        max_imdb: float | None = None,
+        ordering: MovieOrdering = "id_desc",
     ) -> MovieListResponseSchema:
         """
         Retrieve a paginated list of movies.
@@ -117,7 +126,11 @@ class MovieService:
 
         offset = (page - 1) * per_page
 
-        total_items = await self.repository.get_movies_count()
+        total_items = await self.repository.get_movies_count(
+            year=year,
+            min_imdb=min_imdb,
+            max_imdb=max_imdb,
+        )
 
         if total_items == 0:
             raise MovieNotFoundError("No movies found.")
@@ -125,6 +138,10 @@ class MovieService:
         movies = await self.repository.get_movies(
             offset=offset,
             limit=per_page,
+            year=year,
+            min_imdb=min_imdb,
+            max_imdb=max_imdb,
+            ordering=ordering,
         )
 
         if not movies:
@@ -137,16 +154,34 @@ class MovieService:
 
         total_pages = (total_items + per_page - 1) // per_page
 
+        query_params: dict[str, Any] = {
+            "per_page": per_page,
+            "ordering": ordering,
+        }
+
+        if year is not None:
+            query_params["year"] = year
+
+        if min_imdb is not None:
+            query_params["min_imdb"] = min_imdb
+
+        if max_imdb is not None:
+            query_params["max_imdb"] = max_imdb
+
+        prev_page = None
+        if page > 1:
+            prev_params = query_params | {"page": page - 1}
+            prev_page = f"/movies/?{urlencode(prev_params)}"
+
+        next_page = None
+        if page < total_pages:
+            next_params = query_params | {"page": page + 1}
+            next_page = f"/movies/?{urlencode(next_params)}"
+
         return MovieListResponseSchema(
             movies=movie_list,
-            prev_page=(
-                f"/movies/?page={page - 1}&per_page={per_page}"
-                if page > 1 else None
-            ),
-            next_page=(
-                f"/movies/?page={page + 1}&per_page={per_page}"
-                if page < total_pages else None
-            ),
+            prev_page=prev_page,
+            next_page=next_page,
             total_pages=total_pages,
             total_items=total_items,
         )
