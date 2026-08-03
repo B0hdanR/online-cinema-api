@@ -37,6 +37,70 @@ router = APIRouter(
     "/",
     response_model=MovieResponseSchema,
     status_code=status.HTTP_201_CREATED,
+    summary="Create a movie",
+    description=(
+        "Create a new movie in the database. "
+        "The endpoint validates the provided certification, genres, directors "
+        "and stars before creating the movie."
+    ),
+    responses={
+        201: {
+            "description": "Movie created successfully.",
+        },
+        404: {
+            "description": "One or more related entities were not found.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "certification": {
+                            "summary": "Certification not found",
+                            "value": {
+                                "detail": "Certification not found."
+                            }
+                        },
+                        "genre": {
+                            "summary": "Genre not found",
+                            "value": {
+                                "detail": "One or more genres were not found."
+                            }
+                        },
+                        "director": {
+                            "summary": "Director not found",
+                            "value": {
+                                "detail": "One or more directors were not found."
+                            }
+                        },
+                        "star": {
+                            "summary": "Star not found",
+                            "value": {
+                                "detail": "One or more stars were not found."
+                            }
+                        },
+                    }
+                }
+            },
+        },
+        409: {
+            "description": "Movie already exists.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Movie already exists."
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal server error.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred while creating the movie."
+                    }
+                }
+            },
+        },
+    },
 )
 async def create_movie(
     movie_data: MovieCreateSchema,
@@ -44,6 +108,26 @@ async def create_movie(
 ) -> MovieResponseSchema:
     """
     Create a new movie.
+
+    This endpoint creates a new movie after validating: uniqueness, certification, genres, directors, stars.
+
+    Args:
+        movie_data (MovieCreateSchema): Movie creation payload.
+        db (AsyncSession): Database session.
+
+    Returns:
+        MovieResponseSchema: Newly created movie.
+
+    Raises:
+        HTTPException:
+            404 Not Found:
+                Certification, genre, director or star was not found.
+
+            409 Conflict:
+                Movie already exists.
+
+            500 Internal Server Error:
+                Unexpected database error.
     """
 
     service = MovieService(db)
@@ -78,6 +162,24 @@ async def create_movie(
 @router.get(
     "/",
     response_model=MovieListResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get movie list",
+    description=(
+        "Retrieve a paginated list of movies. "
+        "The endpoint returns pagination information together with movie items."
+    ),
+    responses={
+        404: {
+            "description": "No movies found.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "No movies found."
+                    }
+                }
+            },
+        },
+    },
 )
 async def get_movies(
     page: int = Query(1, ge=1, description="Page number (1-based index)"),
@@ -85,7 +187,23 @@ async def get_movies(
     db: AsyncSession = Depends(get_db),
 ) -> MovieListResponseSchema:
     """
-    Retrieve paginated movies.
+    Retrieve a paginated movie list.
+
+    The endpoint returns a paginated collection of movies together
+    with pagination metadata.
+
+    Args:
+        page (int): Requested page number.
+        per_page (int): Movies per page.
+        db (AsyncSession): Database session.
+
+    Returns:
+        MovieListResponseSchema: Paginated movie collection.
+
+    Raises:
+        HTTPException:
+            404 Not Found:
+                No movies were found.
     """
 
     service = MovieService(db)
@@ -106,13 +224,44 @@ async def get_movies(
 @router.get(
     "/{movie_id}/",
     response_model=MovieResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get movie by ID",
+    description=(
+        "Retrieve detailed information about a movie using its unique identifier."
+    ),
+    responses={
+        404: {
+            "description": "Movie not found.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Movie not found."
+                    }
+                }
+            },
+        },
+    },
 )
 async def get_movie_by_id(
     movie_id: int,
     db: AsyncSession = Depends(get_db),
 ) -> MovieResponseSchema:
     """
-    Retrieve movie by ID.
+    Retrieve a movie by its unique identifier.
+
+    This endpoint returns detailed information about a movie.
+
+    Args:
+        movie_id (int): Movie identifier.
+        db (AsyncSession): Database session.
+
+    Returns:
+        MovieResponseSchema: Movie details.
+
+    Raises:
+        HTTPException:
+            404 Not Found:
+                Movie was not found.
     """
 
     service = MovieService(db)
@@ -130,6 +279,66 @@ async def get_movie_by_id(
 @router.patch(
     "/{movie_id}/",
     response_model=MovieResponseSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Update a movie",
+    description=(
+        "Update one or more movie fields. "
+        "Only provided fields will be modified."
+    ),
+    responses={
+        200: {
+            "description": "Movie updated successfully.",
+        },
+        404: {
+            "description": "Movie or related entity not found.",
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "movie": {
+                            "summary": "Movie not found",
+                            "value": {
+                                "detail": "Movie not found."
+                            },
+                        },
+                        "certification": {
+                            "summary": "Certification not found",
+                            "value": {
+                                "detail": "Certification not found."
+                            },
+                        },
+                        "genre": {
+                            "summary": "Genre not found",
+                            "value": {
+                                "detail": "One or more genres were not found."
+                            },
+                        },
+                        "director": {
+                            "summary": "Director not found",
+                            "value": {
+                                "detail": "One or more directors were not found."
+                            },
+                        },
+                        "star": {
+                            "summary": "Star not found",
+                            "value": {
+                                "detail": "One or more stars were not found."
+                            },
+                        },
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal server error.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred while updating the movie."
+                    }
+                }
+            },
+        },
+    },
 )
 async def update_movie(
     movie_id: int,
@@ -137,7 +346,26 @@ async def update_movie(
     db: AsyncSession = Depends(get_db),
 ) -> MovieResponseSchema:
     """
-    Update movie.
+    Update an existing movie.
+
+    This endpoint updates only the provided movie fields.
+    Related entities are validated before updating.
+
+    Args:
+        movie_id (int): Movie identifier.
+        movie_data (MovieUpdateSchema): Updated movie data.
+        db (AsyncSession): Database session.
+
+    Returns:
+        MovieResponseSchema: Updated movie.
+
+    Raises:
+        HTTPException:
+            404 Not Found:
+                Movie or related entity not found.
+
+            500 Internal Server Error:
+                Unexpected database error.
     """
 
     service = MovieService(db)
@@ -175,13 +403,56 @@ async def update_movie(
 @router.delete(
     "/{movie_id}/",
     status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a movie",
+    description=(
+        "Delete a movie using its unique identifier."
+    ),
+    responses={
+        204: {
+            "description": "Movie deleted successfully.",
+        },
+        404: {
+            "description": "Movie not found.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Movie not found."
+                    }
+                }
+            },
+        },
+        500: {
+            "description": "Internal server error.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "An error occurred while deleting the movie."
+                    }
+                }
+            },
+        },
+    },
 )
 async def delete_movie(
     movie_id: int,
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """
-    Delete movie.
+    Delete a movie.
+
+    This endpoint permanently removes a movie from the database.
+
+    Args:
+        movie_id (int): Movie identifier.
+        db (AsyncSession): Database session.
+
+    Raises:
+        HTTPException:
+            404 Not Found:
+                Movie not found.
+
+            500 Internal Server Error:
+                Unexpected database error.
     """
 
     service = MovieService(db)
