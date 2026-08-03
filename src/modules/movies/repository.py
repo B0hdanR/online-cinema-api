@@ -4,6 +4,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from src.modules.movies.schemas import MovieOrdering
 from src.modules.movies.models import (
     MovieModel,
     CertificationModel,
@@ -40,20 +41,68 @@ class MovieRepository:
             self,
             offset: int,
             limit: int,
+            year: int | None = None,
+            min_imdb: float | None = None,
+            max_imdb: float | None = None,
+            ordering: MovieOrdering = "id_desc",
     ) -> list[MovieModel]:
-        stmt = (
-            select(MovieModel)
-            .offset(offset)
-            .limit(limit)
-            .order_by(MovieModel.id.desc())
-        )
+        stmt = select(MovieModel)
+
+        if year is not None:
+            stmt = stmt.where(MovieModel.year == year)
+
+        if min_imdb is not None:
+            stmt = stmt.where(MovieModel.imdb >= min_imdb)
+
+        if max_imdb is not None:
+            stmt = stmt.where(MovieModel.imdb <= max_imdb)
+
+        if ordering == "price_asc":
+            stmt = stmt.order_by(MovieModel.price.asc())
+
+        elif ordering == "price_desc":
+            stmt = stmt.order_by(MovieModel.price.desc())
+
+        elif ordering == "year_asc":
+            stmt = stmt.order_by(MovieModel.year.asc())
+
+        elif ordering == "year_desc":
+            stmt = stmt.order_by(MovieModel.year.desc())
+
+        elif ordering == "imdb_asc":
+            stmt = stmt.order_by(MovieModel.imdb.asc())
+
+        elif ordering == "imdb_desc":
+            stmt = stmt.order_by(MovieModel.imdb.desc())
+
+        elif ordering == "votes_desc":
+            stmt = stmt.order_by(MovieModel.votes.desc())
+
+        else:
+            stmt = stmt.order_by(MovieModel.id.desc())
+
+        stmt = stmt.offset(offset).limit(limit)
 
         result = await self.db.execute(stmt)
 
         return list(result.scalars().all())
 
-    async def get_movies_count(self) -> int:
+    async def get_movies_count(
+        self,
+        year: int | None = None,
+        min_imdb: float | None = None,
+        max_imdb: float | None = None,
+    ) -> int:
         stmt = select(func.count(MovieModel.id))
+
+        if year is not None:
+            stmt = stmt.where(MovieModel.year == year)
+
+        if min_imdb is not None:
+            stmt = stmt.where(MovieModel.imdb >= min_imdb)
+
+        if max_imdb is not None:
+            stmt = stmt.where(MovieModel.imdb <= max_imdb)
 
         result = await self.db.execute(stmt)
 
