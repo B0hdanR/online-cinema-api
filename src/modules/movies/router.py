@@ -13,6 +13,7 @@ from src.modules.movies.schemas import (
     MovieUpdateSchema,
     MovieResponseSchema,
     MovieListResponseSchema,
+    MovieOrdering,
 )
 from src.modules.movies.service import MovieService
 from src.security.exceptions import (
@@ -166,7 +167,8 @@ async def create_movie(
     summary="Get movie list",
     description=(
         "Retrieve a paginated list of movies. "
-        "The endpoint returns pagination information together with movie items."
+        "It is possible to filter movies by release year and IMDb rating, "
+        "and sort them by price, year, IMDb score, votes, or default order."
     ),
     responses={
         404: {
@@ -184,6 +186,23 @@ async def create_movie(
 async def get_movies(
     page: int = Query(1, ge=1, description="Page number (1-based index)"),
     per_page: int = Query(10, ge=1, le=20, description="Number of items per page"),
+    year: int | None = Query(None, description="Filter by release year."),
+    min_imdb: float | None = Query(None, ge=0, le=10, description="Minimum IMDb rating."),
+    max_imdb: float | None = Query(None, ge=0, le=10, description="Maximum IMDb rating."),
+    ordering: MovieOrdering = Query(
+        default="id_desc",
+        description=(
+            "Sorting:\n"
+            "- id_desc\n"
+            "- price_asc\n"
+            "- price_desc\n"
+            "- year_asc\n"
+            "- year_desc\n"
+            "- imdb_asc\n"
+            "- imdb_desc\n"
+            "- votes_desc"
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
 ) -> MovieListResponseSchema:
     """
@@ -192,9 +211,15 @@ async def get_movies(
     The endpoint returns a paginated collection of movies together
     with pagination metadata.
 
+    Supports filtering and sorting.
+
     Args:
         page (int): Requested page number.
         per_page (int): Movies per page.
+        year: Filter by release year.
+        min_imdb: Minimum IMDb rating.
+        max_imdb: Maximum IMDb rating.
+        ordering: Sorting order.
         db (AsyncSession): Database session.
 
     Returns:
@@ -212,6 +237,10 @@ async def get_movies(
         return await service.get_movies(
             page=page,
             per_page=per_page,
+            year=year,
+            min_imdb=min_imdb,
+            max_imdb=max_imdb,
+            ordering=ordering,
         )
 
     except MovieNotFoundError as exc:
