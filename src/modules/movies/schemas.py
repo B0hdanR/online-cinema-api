@@ -1,8 +1,20 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 from uuid import UUID
+
+MovieOrdering = Literal[
+    "id_desc",
+    "price_asc",
+    "price_desc",
+    "year_asc",
+    "year_desc",
+    "imdb_asc",
+    "imdb_desc",
+    "votes_desc",
+]
 
 
 class GenreSchema(BaseModel):
