@@ -20,6 +20,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
+from src.core.config import settings
 from src.security.passwords import hash_password, verify_password
 from src.modules.users.validators import validate_password_strength
 from src.security.utils import generate_secure_token
@@ -192,6 +193,15 @@ class TokenBaseModel(Base):
 class ActivationTokenModel(TokenBaseModel):
     __tablename__ = "activation_tokens"
 
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: (
+            datetime.now(timezone.utc)
+            + timedelta(minutes=settings.ACTIVATION_TOKEN_EXPIRE_MINUTES)
+        ),
+    )
+
     user: Mapped[UserModel] = relationship(
         "UserModel",
         back_populates="activation_token"
@@ -213,6 +223,15 @@ class ActivationTokenModel(TokenBaseModel):
 class PasswordResetTokenModel(TokenBaseModel):
     __tablename__ = "password_reset_tokens"
 
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: (
+            datetime.now(timezone.utc)
+            + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES)
+        ),
+    )
+
     user: Mapped[UserModel] = relationship(
         "UserModel",
         back_populates="password_reset_token"
@@ -233,6 +252,15 @@ class PasswordResetTokenModel(TokenBaseModel):
 
 class RefreshTokenModel(TokenBaseModel):
     __tablename__ = "refresh_tokens"
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: (
+            datetime.now(timezone.utc)
+            + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        ),
+    )
 
     user: Mapped[UserModel] = relationship(
         "UserModel",
