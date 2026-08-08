@@ -7,7 +7,7 @@ from src.modules.movies.schemas import MovieResponseSchema
 
 class FavoriteItemSchema(BaseModel):
     added_at: datetime
-    movie: MovieResponseSchema
+    movies: MovieResponseSchema
 
     model_config = {
         "from_attributes": True
