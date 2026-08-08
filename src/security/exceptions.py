@@ -128,3 +128,12 @@ class FavoriteDeleteError(BaseFavoriteError):
 
     def __init__(self, message="Failed to remove movie from favorites."):
         super().__init__(message)
+
+
+class EmailSendError(Exception):
+    """Raised when an email cannot be sent."""
+
+    def __init__(self, message: str | None = None):
+        if message is None:
+            message = "An error occurred while sending the email."
+        super().__init__(message)
