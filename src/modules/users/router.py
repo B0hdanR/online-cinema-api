@@ -1,6 +1,8 @@
 from fastapi import APIRouter, status, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.notifications.email_service import EmailService
+from src.security.dependencies import get_email_service
 from src.modules.users.service import UserService
 from src.database.session import get_db
 from src.modules.users.schemas import (
@@ -59,6 +61,7 @@ router = APIRouter(
 async def register_user(
         user_data: UserRegistrationRequestSchema,
         db: AsyncSession = Depends(get_db),
+        email_service: EmailService = Depends(get_email_service),
 ) -> UserRegistrationResponseSchema:
     """
     Register a new user.
@@ -69,6 +72,7 @@ async def register_user(
     Args:
         user_data (UserRegistrationRequestSchema): The registration details including email and password.
         db (AsyncSession): The asynchronous database session.
+        email_service (EmailService): The email service for sending emails.
 
     Returns:
         UserRegistrationResponseSchema: The newly created user's details.
@@ -79,8 +83,7 @@ async def register_user(
             - 500 Internal Server Error if an error occurs during user creation.
     """
 
-    service = UserService(db)
-
+    service = UserService(db=db, email_service=email_service)
     try:
         return await service.register_user(user_data)
 
@@ -139,11 +142,17 @@ async def register_user(
 async def activate_user(
         activation_data: UserActivationRequestSchema,
         db: AsyncSession = Depends(get_db),
+        email_service: EmailService = Depends(get_email_service),
 ) -> MessageResponseSchema:
     """
     Activate a user account.
     The endpoint validates the activation token, activates the user account,
     removes the activation token and returns a success message.
+
+    Args:
+        activation_data (UserActivationRequestSchema): Activation token request.
+        db (AsyncSession): Database session.
+        email_service (EmailService): The email service for sending emails.
 
     Raises:
         HTTPException:
@@ -152,10 +161,85 @@ async def activate_user(
                 - User account is already activated.
     """
 
-    service = UserService(db)
+    service = UserService(db=db, email_service=email_service)
 
     try:
         return await service.activate_user(activation_data)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
+
+
+@router.get(
+    "/activate/",
+    response_model=MessageResponseSchema,
+    summary="Activate user account",
+    description=(
+        "Activate a user account using the activation token "
+        "provided in the email link."
+    ),
+    status_code=status.HTTP_200_OK,
+    responses={
+        400: {
+            "description": (
+                "Bad Request - The activation token is invalid or expired, "
+                "or the user account is already active."
+            ),
+            "content": {
+                "application/json": {
+                    "examples": {
+                        "invalid_token": {
+                            "summary": "Invalid Token",
+                            "value": {
+                                "detail": "Invalid or expired activation token."
+                            },
+                        },
+                        "already_active": {
+                            "summary": "Account Already Active",
+                            "value": {
+                                "detail": "User account is already active."
+                            },
+                        },
+                    }
+                }
+            },
+        },
+    },
+)
+async def activate_user_by_link(
+    token: str,
+    db: AsyncSession = Depends(get_db),
+    email_service: EmailService = Depends(get_email_service),
+) -> MessageResponseSchema:
+    """
+    Activate a user account using an activation token from an email link.
+
+    Args:
+        token: Activation token received from the email link.
+        db (AsyncSession): Database session.
+        email_service (EmailService): The email service for sending emails.
+
+    Returns:
+        MessageResponseSchema: Confirmation of successful activation.
+
+    Raises:
+        HTTPException:
+            400 Bad Request:
+                - Invalid or expired activation token.
+                - User account is already activated.
+    """
+
+    service = UserService(db=db, email_service=email_service)
+
+    try:
+        activation_data = UserActivationRequestSchema(token=token)
+
+        return await service.activate_user(
+            activation_data,
+        )
 
     except ValueError as exc:
         raise HTTPException(
@@ -228,7 +312,7 @@ async def login_user(
             - 500 Internal Server Error if an unexpected error occurs.
     """
 
-    service = UserService(db)
+    service = UserService(db=db)
 
     try:
         return await service.login_user(user_data)
@@ -347,7 +431,7 @@ async def refresh_access_token(
             - 500 Internal Server Error for unexpected errors.
     """
 
-    service = UserService(db)
+    service = UserService(db=db)
 
     try:
         return await service.refresh_access_token(refresh_data)
