@@ -91,3 +91,40 @@ class MovieDeleteError(BaseMovieError):
 
     def __init__(self, message="An error occurred while deleting the movie."):
         super().__init__(message)
+
+
+class BaseFavoriteError(Exception):
+    """Base class for favorite exceptions."""
+
+    def __init__(self, message: str | None = None):
+        if message is None:
+            message = "A favorite error occurred."
+        super().__init__(message)
+
+
+class FavoriteAlreadyExistsError(BaseFavoriteError):
+    """Raised when a movie is already in the user's favorites."""
+
+    def __init__(self, message="Movie is already in favorites."):
+        super().__init__(message)
+
+
+class FavoriteNotFoundError(BaseFavoriteError):
+    """Raised when a favorite record is not found."""
+
+    def __init__(self, message="Movie not found in favorites."):
+        super().__init__(message)
+
+
+class FavoriteCreateError(BaseFavoriteError):
+    """Raised when a favorite cannot be created."""
+
+    def __init__(self, message="Failed to add movie to favorites."):
+        super().__init__(message)
+
+
+class FavoriteDeleteError(BaseFavoriteError):
+    """Raised when a favorite cannot be removed."""
+
+    def __init__(self, message="Failed to remove movie from favorites."):
+        super().__init__(message)

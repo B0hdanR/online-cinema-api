@@ -7,6 +7,7 @@ from alembic import context
 
 from src.modules.users import models
 from src.modules.movies import models
+from src.modules.favorites import models
 from src.core.config import settings
 from src.database.base import Base
 

@@ -24,6 +24,7 @@ from src.security.passwords import hash_password, verify_password
 from src.modules.users.validators import validate_password_strength
 from src.security.utils import generate_secure_token
 from src.database.base import Base
+from src.modules.favorites.models import FavoriteModel
 
 
 class UserGroupEnum(str, enum.Enum):
@@ -81,6 +82,11 @@ class UserModel(Base):
 
     profile: Mapped[Optional["UserProfileModel"]] = relationship(
         "UserProfileModel", back_populates="user", cascade="all, delete-orphan"
+    )
+
+    favorites: Mapped[list["FavoriteModel"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
     activation_token: Mapped[Optional["ActivationTokenModel"]] = relationship(

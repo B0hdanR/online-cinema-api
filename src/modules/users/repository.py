@@ -24,6 +24,13 @@ class UserRepository:
         result = await self.db.execute(stmt)
         return result.scalars().first()
 
+    async def get_user_by_id(self, user_id: int) -> UserModel | None:
+        """Return user by id if exists."""
+
+        stmt = select(UserModel).where(UserModel.id == user_id)
+        result = await self.db.execute(stmt)
+        return result.scalars().first()
+
     async def get_default_group(self) -> UserGroupModel | None:
         """Return default user group."""
 
