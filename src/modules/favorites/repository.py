@@ -58,7 +58,12 @@ class FavoriteRepository:
         stmt = (
             select(FavoriteModel)
             .join(MovieModel, MovieModel.id == FavoriteModel.movie_id)
-            .options(joinedload(FavoriteModel.movies))
+            .options(
+                joinedload(FavoriteModel.movies).joinedload(MovieModel.certification),
+                joinedload(FavoriteModel.movies).selectinload(MovieModel.genres),
+                joinedload(FavoriteModel.movies).selectinload(MovieModel.directors),
+                joinedload(FavoriteModel.movies).selectinload(MovieModel.stars),
+            )
             .where(FavoriteModel.user_id == user_id)
         )
 

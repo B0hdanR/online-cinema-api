@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.notifications.email_service import EmailService
 from src.security.exceptions import TokenExpiredError, InvalidTokenError
 from src.security.jwt import jwt_manager
 from src.modules.users.models import (
@@ -26,9 +27,14 @@ from src.modules.users.schemas import (
 class UserService:
     """Service for user business logic."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(
+            self,
+            db: AsyncSession,
+            email_service: EmailService | None = None,
+    ):
         self.db = db
         self.repository = UserRepository(db)
+        self.email_service = email_service
 
     async def register_user(
             self,
@@ -63,7 +69,14 @@ class UserService:
 
             await self.repository.create_activation_token(activation_token)
             await self.repository.save()
-            await self.db.refresh(new_user)
+
+            if self.email_service is None:
+                raise RuntimeError("Email service is not configured.")
+
+            await self.email_service.send_activation_email(
+                to_email=new_user.email,
+                activation_token=activation_token.token,
+            )
 
         except SQLAlchemyError:
             await self.db.rollback()

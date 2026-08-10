@@ -8,6 +8,39 @@ services:
       - "5432:5432"
     volumes:
       - postgres_theater_data:/var/lib/postgresql/data/
+    networks:
+      - cinema_network
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: mailhog_theater
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - cinema_network
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: online_cinema_web
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - mailhog
+    volumes:
+      - ./src:/app/src
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - cinema_network
 
 volumes:
   postgres_theater_data:
+
+networks:
+  cinema_network:
+    driver: bridge
