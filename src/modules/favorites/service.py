@@ -157,13 +157,13 @@ class FavoriteService:
         prev_page = None
         if page > 1:
             prev_page = (
-                f"/favorites/?" f"{urlencode(query_params | {'page': page - 1})}"
+                f"/favorites/?" f"{urlencode({'page': page - 1} | query_params)}"
             )
 
         next_page = None
         if page < total_pages:
             next_page = (
-                f"/favorites/?" f"{urlencode(query_params | {'page': page + 1})}"
+                f"/favorites/?" f"{urlencode({'page': page + 1} | query_params)}"
             )
 
         return FavoriteListResponseSchema(
