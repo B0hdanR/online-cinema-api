@@ -19,7 +19,7 @@ WORKDIR /app
 COPY pyproject.toml poetry.lock ./
 COPY alembic.ini ./
 
-RUN poetry install --no-root --only main
+RUN poetry install --no-root
 
 COPY src ./src
 

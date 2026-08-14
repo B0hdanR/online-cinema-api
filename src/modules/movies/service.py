@@ -170,12 +170,12 @@ class MovieService:
 
         prev_page = None
         if page > 1:
-            prev_params = query_params | {"page": page - 1}
+            prev_params = {"page": page - 1} | query_params
             prev_page = f"/movies/?{urlencode(prev_params)}"
 
         next_page = None
         if page < total_pages:
-            next_params = query_params | {"page": page + 1}
+            next_params = {"page": page + 1} | query_params
             next_page = f"/movies/?{urlencode(next_params)}"
 
         return MovieListResponseSchema(
@@ -221,9 +221,25 @@ class MovieService:
 
         update_data = movie_data.model_dump(exclude_unset=True)
 
+        new_name = update_data.get("name", movie.name)
+        new_year = update_data.get("year", movie.year)
+        new_time = update_data.get("time", movie.time)
+
+        existing_movie = await self.repository.get_movie_by_unique_fields_excluding_id(
+            name=new_name,
+            year=new_year,
+            time=new_time,
+            movie_id=movie.id,
+        )
+
+        if existing_movie:
+            raise MovieAlreadyExistsError()
+
         if "certification_id" in update_data:
+            certification_id = update_data.pop("certification_id")
+
             certification = await self.repository.get_certification_by_id(
-                update_data.pop("certification_id"),
+                certification_id,
             )
 
             if not certification:
@@ -232,31 +248,37 @@ class MovieService:
             movie.certification = certification
 
         if "genre_ids" in update_data:
+            genre_ids = update_data.pop("genre_ids")
+
             genres = await self.repository.get_genres_by_ids(
-                update_data.pop("genre_ids"),
+                genre_ids,
             )
 
-            if len(genres) != len(movie_data.genre_ids):
+            if len(genres) != len(genre_ids):
                 raise GenreNotFoundError()
 
             movie.genres = genres
 
         if "director_ids" in update_data:
+            director_ids = update_data.pop("director_ids")
+
             directors = await self.repository.get_directors_by_ids(
-                update_data.pop("director_ids"),
+                director_ids,
             )
 
-            if len(directors) != len(movie_data.director_ids):
+            if len(directors) != len(director_ids):
                 raise DirectorNotFoundError()
 
             movie.directors = directors
 
         if "star_ids" in update_data:
+            star_ids = update_data.pop("star_ids")
+
             stars = await self.repository.get_stars_by_ids(
-                update_data.pop("star_ids"),
+                star_ids,
             )
 
-            if len(stars) != len(movie_data.star_ids):
+            if len(stars) != len(star_ids):
                 raise StarNotFoundError()
 
             movie.stars = stars

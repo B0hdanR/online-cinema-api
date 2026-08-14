@@ -1,0 +1,94 @@
+name: CI Pipeline
+
+on:
+  pull_request:
+    branches:
+      - "main"
+
+jobs:
+  test-movies:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install poetry
+          poetry install --no-root --no-interaction
+
+      - name: Run flake8
+        run: |
+          poetry run flake8 src
+
+      - name: Create .env file
+        run: cp .env.sample .env
+
+      - name: Run movies tests
+        run: |
+          poetry run pytest src/tests/test_integration/test_movies.py -v
+
+  test-users:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install poetry
+          poetry install --no-root --no-interaction
+
+      - name: Run flake8
+        run: |
+          poetry run flake8 src
+
+      - name: Create .env file
+        run: cp .env.sample .env
+
+      - name: Run users tests
+        run: |
+          poetry run pytest src/tests/test_integration/test_users.py -v
+
+  test-favorites:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install poetry
+          poetry install --no-root --no-interaction
+
+      - name: Run flake8
+        run: |
+          poetry run flake8 src
+
+      - name: Create .env file
+        run: cp .env.sample .env
+
+      - name: Run favorite tests
+        run: |
+          poetry run pytest src/tests/test_integration/test_favorites.py -v

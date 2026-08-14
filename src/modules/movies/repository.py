@@ -201,6 +201,28 @@ class MovieRepository:
 
         return result.scalar_one_or_none()
 
+    async def get_movie_by_unique_fields_excluding_id(
+        self,
+        name: str,
+        year: int,
+        time: int,
+        movie_id: int,
+    ) -> MovieModel | None:
+        """
+        Retrieve a movie by its unique fields excluding itself.
+        """
+
+        stmt = select(MovieModel).where(
+            MovieModel.name == name,
+            MovieModel.year == year,
+            MovieModel.time == time,
+            MovieModel.id != movie_id,
+        )
+
+        result = await self.db.execute(stmt)
+
+        return result.scalar_one_or_none()
+
     async def get_certification_by_id(
         self,
         certification_id: int,

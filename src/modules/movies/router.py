@@ -357,6 +357,16 @@ async def get_movie_by_id(
                 }
             },
         },
+        409: {
+            "description": "Movie already exists.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "detail": "Movie already exists."
+                    }
+                }
+            },
+        },
         500: {
             "description": "Internal server error.",
             "content": {
@@ -393,6 +403,9 @@ async def update_movie(
             404 Not Found:
                 Movie or related entity not found.
 
+            409 Already Exists
+                Movie already exists.
+
             500 Internal Server Error:
                 Unexpected database error.
     """
@@ -403,6 +416,12 @@ async def update_movie(
         return await service.update_movie(
             movie_id=movie_id,
             movie_data=movie_data,
+        )
+
+    except MovieAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
         )
 
     except MovieNotFoundError as exc:
