@@ -1,8 +1,7 @@
-from datetime import datetime, timezone
-
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.datetime import ensure_utc, utc_now
 from src.notifications.email_service import EmailService
 from src.security.exceptions import TokenExpiredError, InvalidTokenError
 from src.security.jwt import jwt_manager
@@ -99,7 +98,7 @@ class UserService:
         if not activation_token:
             raise ValueError("Invalid or expired activation token.")
 
-        if activation_token.expires_at < datetime.now(timezone.utc):
+        if ensure_utc(activation_token.expires_at) < utc_now():
             await self.repository.delete_activation_token(activation_token)
             await self.repository.save()
 
@@ -194,7 +193,7 @@ class UserService:
         if refresh_token.user_id != user_id:
             raise ValueError("Invalid refresh token.")
 
-        if refresh_token.expires_at < datetime.now(timezone.utc):
+        if ensure_utc(refresh_token.expires_at) < utc_now():
             await self.repository.delete_refresh_token(refresh_token)
             await self.repository.save()
 
