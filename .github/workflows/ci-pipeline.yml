@@ -35,7 +35,7 @@ jobs:
         run: |
           poetry run pytest src/tests/test_integration/test_movies.py -v
 
-  test-accounts:
+  test-users:
     runs-on: ubuntu-latest
 
     steps:
@@ -60,11 +60,11 @@ jobs:
       - name: Create .env file
         run: cp .env.sample .env
 
-      - name: Run accounts tests
+      - name: Run users tests
         run: |
-          poetry run pytest src/tests/test_integration/test_accounts.py -v
+          poetry run pytest src/tests/test_integration/test_users.py -v
 
-  test-profiles:
+  test-favorites:
     runs-on: ubuntu-latest
 
     steps:
@@ -89,6 +89,6 @@ jobs:
       - name: Create .env file
         run: cp .env.sample .env
 
-      - name: Run profiles tests
+      - name: Run favorite tests
         run: |
-          poetry run pytest src/tests/test_integration/test_profiles.py -v
+          poetry run pytest src/tests/test_integration/test_favorites.py -v
