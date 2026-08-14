@@ -71,15 +71,15 @@ class MovieSeeder:
                 self.db.add(movie)
 
             await self.db.commit()
-            print(f"  + {len(rows)} movies added")
+            print(f" + {len(rows)} movies added")
 
         except SQLAlchemyError as exc:
             await self.db.rollback()
-            print(f"  ! database error while seeding movies: {exc}")
+            print(f" ! database error while seeding movies: {exc}")
             raise
         except Exception as exc:
             await self.db.rollback()
-            print(f"  ! unexpected error while seeding movies: {exc}")
+            print(f" ! unexpected error while seeding movies: {exc}")
             raise
 
     async def _get_or_create(self, model, name: str):

@@ -23,4 +23,4 @@ class UserGroupSeeder:
         await self.db.execute(insert(UserGroupModel).values(groups))
         await self.db.commit()
 
-        print(f"  + {len(groups)} user groups added")
+        print(f" + {len(groups)} user groups added")
