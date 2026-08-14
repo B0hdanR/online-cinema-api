@@ -28,6 +28,9 @@ jobs:
         run: |
           poetry run flake8 src
 
+      - name: Create .env file
+        run: cp .env.sample .env
+
       - name: Run movies tests
         run: |
           poetry run pytest src/tests/test_integration/test_movies.py -v
@@ -54,6 +57,9 @@ jobs:
         run: |
           poetry run flake8 src
 
+      - name: Create .env file
+        run: cp .env.sample .env
+
       - name: Run accounts tests
         run: |
           poetry run pytest src/tests/test_integration/test_accounts.py -v
@@ -79,6 +85,9 @@ jobs:
       - name: Run flake8
         run: |
           poetry run flake8 src
+
+      - name: Create .env file
+        run: cp .env.sample .env
 
       - name: Run profiles tests
         run: |
